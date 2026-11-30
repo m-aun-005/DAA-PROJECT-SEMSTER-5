@@ -145,7 +145,7 @@ class TrackExplorerScreen:
 
         surface.blit(font_hdr.render("ROUTE PLANNER", True, TEXT_ACCENT), (32, 80))
         surface.blit(font_sm.render(f"Circuit: {self.circuit.name}", True, TEXT_MUTED), (32, 102))
-        surface.blit(font_body.render(f"From: V{self.start_vid}  →  To: V{self.target_vid}", True, (255, 200, 0)), (32, 122))
+        surface.blit(font_body.render(f"From: V{self.start_vid}  ->  To: V{self.target_vid}", True, (255, 200, 0)), (32, 122))
         surface.blit(font_sm.render("(Click any node to change destination)", True, TEXT_MUTED), (32, 142))
 
         # Metrics for active algorithm

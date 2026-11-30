@@ -2,10 +2,10 @@
   {
     "rank": 1,
     "name": "YOU",
-    "car": "Lightning McQueen",
+    "car": "The King (#43)",
     "pts": 0,
     "wins": 0,
-    "races": 0,
+    "races": 6,
     "best_lap": "\u2014"
   },
   {
@@ -41,7 +41,7 @@
     "car": "Jackson Storm",
     "pts": 0,
     "wins": 0,
-    "races": 0,
+    "races": 6,
     "best_lap": "\u2014"
   },
   {
@@ -50,7 +50,7 @@
     "car": "Sally Carrera",
     "pts": 0,
     "wins": 0,
-    "races": 0,
+    "races": 5,
     "best_lap": "\u2014"
   },
   {
@@ -69,6 +69,24 @@
     "pts": 0,
     "wins": 0,
     "races": 0,
+    "best_lap": "\u2014"
+  },
+  {
+    "rank": 9,
+    "name": "The King (#43) (AI)",
+    "car": "The King (#43)",
+    "pts": 0,
+    "wins": 0,
+    "races": 5,
+    "best_lap": "\u2014"
+  },
+  {
+    "rank": 10,
+    "name": "Lightning McQueen (AI)",
+    "car": "Lightning McQueen",
+    "pts": 0,
+    "wins": 0,
+    "races": 2,
     "best_lap": "\u2014"
   }
 ]

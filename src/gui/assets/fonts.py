@@ -29,7 +29,9 @@ def get_font(size: int = 16, bold: bool = False, family: str = "auto") -> pygame
     key = (resolved_family, size, bold)
     if key not in _FONT_CACHE:
         try:
-            _FONT_CACHE[key] = pygame.font.SysFont(resolved_family, size, bold=bold)
+            # Arial Black is already ultra-heavy; artificial bolding in SDL_ttf fills in glyph holes (A, O, P, R, etc.)
+            actual_bold = False if "black" in resolved_family.lower() else bold
+            _FONT_CACHE[key] = pygame.font.SysFont(resolved_family, size, bold=actual_bold)
         except Exception:
             _FONT_CACHE[key] = pygame.font.Font(None, size + 4)
 

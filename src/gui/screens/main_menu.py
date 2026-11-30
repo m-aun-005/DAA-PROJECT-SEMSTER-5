@@ -224,9 +224,12 @@ class MainMenuScreen:
 
         # Arrow nav for showcase car
         ax, ay = int(self._showcase_x), int(self._mcqueen_y) + 100
+        mpos = pygame.mouse.get_pos()
+        r_left = pygame.Rect(ax-82, ay-8, 36, 36)
+        r_right = pygame.Rect(ax+46, ay-8, 36, 36)
         from src.gui.components.button import draw_arrow_button
-        draw_arrow_button(surface, (ax-82, ay-8, 36, 36), "left",  color=(255,180,40), hovered=False)
-        draw_arrow_button(surface, (ax+46, ay-8, 36, 36), "right", color=(255,180,40), hovered=False)
+        draw_arrow_button(surface, r_left, "left",  color=(255,180,40), hovered=r_left.collidepoint(mpos))
+        draw_arrow_button(surface, r_right, "right", color=(255,180,40), hovered=r_right.collidepoint(mpos))
 
         # ── LEFT PANEL — Radiator Springs wooden sign board ───────────────────
         panel_surf = pygame.Surface((360, H - 60), pygame.SRCALPHA)

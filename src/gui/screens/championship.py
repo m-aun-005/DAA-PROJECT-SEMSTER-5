@@ -10,7 +10,7 @@ import math
 import pygame
 from src.gui.assets.colors import BG_DARK, PANEL_BG, PANEL_BORDER, TEXT_WHITE, TEXT_ACCENT, TEXT_GOLD, TEXT_MUTED
 from src.gui.assets.fonts import get_font, get_ui_font
-from src.gui.components.button import Button
+from src.gui.components.button import Button, ArrowButton
 
 # ─── Season definitions ───────────────────────────────────────────────────────
 SEASONS = [
@@ -107,10 +107,8 @@ class ChampionshipScreen:
         self._btn_start = Button((490, 660, 300, 46), "START SEASON  ▶",
                                  callback=self._start_season,
                                  font_size=18, bold=True, accent_color=(255, 180, 0))
-        self._btn_left  = Button((30, 320, 46, 46), "◀",
-                                 callback=self._prev, font_size=20, bold=True)
-        self._btn_right = Button((1204, 320, 46, 46), "▶",
-                                 callback=self._next, font_size=20, bold=True)
+        self._btn_left  = ArrowButton((30, 318, 52, 52), direction="left", callback=self._prev)
+        self._btn_right = ArrowButton((1198, 318, 52, 52), direction="right", callback=self._next)
 
     def _prev(self):
         self.selected_idx = max(0, self.selected_idx - 1)
@@ -291,7 +289,7 @@ class ChampionshipScreen:
         # Reward
         pygame.draw.line(surface, (38,46,68), (cr.x+16, cr.y+304), (cr.right-16, cr.y+304), 1)
         rew_font = get_ui_font(size=11, bold=True)
-        rew_txt  = rew_font.render(f"🏆  {s['reward']}", True, TEXT_GOLD)
+        rew_txt  = rew_font.render(f"PRIZE:  {s['reward']}", True, TEXT_GOLD)
         surface.blit(rew_txt, rew_txt.get_rect(centerx=cr.centerx, y=cr.y + 310))
 
         # Race circuit list

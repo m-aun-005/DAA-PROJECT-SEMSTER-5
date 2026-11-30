@@ -93,13 +93,73 @@ class Button:
         border_color = self.accent_color if (self.is_hovered or self.is_active) else PANEL_BORDER
         pygame.draw.rect(surface, border_color, r, width=1, border_radius=7)
 
-        # Label
-        label = f"{self.icon}  {self.text}" if self.icon else self.text
+        # Handle arrow indicators without relying on missing font glyphs (avoids tofu squares)
+        raw_text = self.text
+        has_left_arrow = raw_text.startswith("←") or raw_text.startswith("◀")
+        has_right_arrow = raw_text.endswith("▶") or raw_text.endswith("→") or raw_text.endswith("►")
+
+        clean_text = raw_text
+        if has_left_arrow:
+            clean_text = clean_text.lstrip("←◀ ").strip()
+        if has_right_arrow:
+            clean_text = clean_text.rstrip("▶→► ").strip()
+
+        arrow_col = self.accent_color if (self.is_hovered or self.is_active) else BTN_TEXT
+
+        # If the button label is purely an arrow (e.g. "◀" or "▶")
+        if not clean_text:
+            cx, cy = r.centerx, r.centery
+            rad = max(5, min(r.width, r.height) // 4)
+            if has_left_arrow or "left" in self.icon.lower():
+                pts = [(cx + rad, cy - rad), (cx + rad, cy + rad), (cx - rad, cy)]
+            else:
+                pts = [(cx - rad, cy - rad), (cx - rad, cy + rad), (cx + rad, cy)]
+            pygame.draw.polygon(surface, arrow_col, pts)
+            pygame.draw.polygon(surface, (0, 0, 0), pts, 1)
+            return
+
+        label = f"{self.icon}  {clean_text}" if self.icon else clean_text
         txt_surf = self.font.render(label, True, BTN_TEXT)
-        t_rect   = txt_surf.get_rect(center=r.center)
-        t_rect.x = r.x + 16  # left-aligned with padding
-        t_rect.centery = r.centery
-        surface.blit(txt_surf, t_rect)
+        t_w, t_h = txt_surf.get_size()
+
+        if has_left_arrow:
+            # Vector arrow on the left + text
+            arrow_w = 7
+            start_x = r.x + 14
+            ay = r.centery
+            pts = [(start_x + arrow_w, ay - 6), (start_x + arrow_w, ay + 6), (start_x, ay)]
+            pygame.draw.polygon(surface, arrow_col, pts)
+            pygame.draw.polygon(surface, (0, 0, 0), pts, 1)
+
+            t_rect = txt_surf.get_rect()
+            t_rect.x = start_x + arrow_w + 8
+            t_rect.centery = r.centery
+            surface.blit(txt_surf, t_rect)
+        elif has_right_arrow:
+            # Centered text + vector arrow on the right
+            arrow_w = 7
+            gap = 8
+            total_content_w = t_w + gap + arrow_w
+            if r.width >= 180:
+                content_x = r.centerx - total_content_w // 2
+            else:
+                content_x = r.x + 14
+
+            t_rect = txt_surf.get_rect()
+            t_rect.x = content_x
+            t_rect.centery = r.centery
+            surface.blit(txt_surf, t_rect)
+
+            ax = t_rect.right + gap
+            ay = r.centery
+            pts = [(ax, ay - 6), (ax, ay + 6), (ax + arrow_w, ay)]
+            pygame.draw.polygon(surface, arrow_col, pts)
+            pygame.draw.polygon(surface, (0, 0, 0), pts, 1)
+        else:
+            t_rect   = txt_surf.get_rect(center=r.center)
+            t_rect.x = r.x + 16  # left-aligned with padding
+            t_rect.centery = r.centery
+            surface.blit(txt_surf, t_rect)
 
 
 def draw_arrow_button(
