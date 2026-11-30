@@ -60,7 +60,7 @@ def build_circuit_alpha() -> Circuit:
         vv = g.vertices[v]
         dist = math.hypot(vv.x - vu.x, vv.y - vu.y)
         base_time = dist / 100.0
-        fuel_cost = (dist / 100.0) * 8.0
+        fuel_cost = (dist / 100.0) * 1.8
         e = Edge(
             id=edge_id_counter,
             from_vertex=u,

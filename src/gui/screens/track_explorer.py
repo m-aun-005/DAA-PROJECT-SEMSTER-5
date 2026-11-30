@@ -9,8 +9,11 @@ from src.core.bfs import BFS
 from src.core.dfs import DFS
 from src.core.dijkstra import Dijkstra
 from src.core.astar import AStar
+from src.core.knapsack_dp import KnapsackDP, KnapsackItem
+from src.core.greedy import GreedyPlanner
 from src.models.circuit import Circuit
 from src.models.edge import RoutingPreset
+from src.models.vertex import VertexType
 from src.data.circuits import ALL_CIRCUITS
 from src.gui.components.button import Button
 from src.gui.components.graph_renderer import GraphRenderer
@@ -33,6 +36,10 @@ class TrackExplorerScreen:
 
         self.dijkstra_res: Optional[Dict] = None
         self.astar_res: Optional[Dict] = None
+        self.bfs_res: Optional[Dict] = None
+        self.dfs_dead_ends: List[int] = []
+        self.dp_res: Optional[Dict] = None
+        self.greedy_res: Optional[Dict] = None
         self.active_algo: str = "Dijkstra"
 
         # Buttons
@@ -42,6 +49,7 @@ class TrackExplorerScreen:
             Button((270, 20, 120, 34), "RUN DFS", lambda: self._run_dfs()),
             Button((400, 20, 140, 34), "RUN DIJKSTRA", lambda: self._run_dijkstra()),
             Button((550, 20, 120, 34), "RUN A*", lambda: self._run_astar()),
+            Button((680, 20, 150, 34), "NEXT CIRCUIT", lambda: self._next_circuit(), accent_color=(255, 180, 0)),
             
             # Presets
             Button((20, 480, 110, 30), "Balanced", lambda: self._set_preset(RoutingPreset.BALANCED)),
@@ -51,6 +59,7 @@ class TrackExplorerScreen:
         ]
         self._update_preset_buttons()
         self._run_dijkstra()
+        self._compute_resource_plan()
 
     def set_context(self, context: Dict) -> None:
         self.circuit_idx = context.get("circuit_idx", 0)
@@ -59,6 +68,39 @@ class TrackExplorerScreen:
         self.start_vid = self.circuit.start_vertex_id
         self.target_vid = self.circuit.checkpoint_ids[min(4, len(self.circuit.checkpoint_ids) - 1)]
         self._run_dijkstra()
+        self._compute_resource_plan()
+
+    def _next_circuit(self) -> None:
+        self.circuit_idx = (self.circuit_idx + 1) % len(ALL_CIRCUITS)
+        self.circuit = ALL_CIRCUITS[self.circuit_idx]()
+        self.renderer = GraphRenderer(pygame.display.get_surface(), self.circuit.graph)
+        self.start_vid = self.circuit.start_vertex_id
+        self.target_vid = self.circuit.checkpoint_ids[min(4, len(self.circuit.checkpoint_ids) - 1)]
+        self._run_dijkstra()
+        self._compute_resource_plan()
+
+    def _compute_resource_plan(self) -> None:
+        """Runs Act 1 (BFS/DFS reachability) & Act 3 (Knapsack DP vs Greedy) on current circuit."""
+        b = BFS(self.circuit.graph)
+        self.bfs_res = b.run(self.start_vid, self.target_vid)
+        d = DFS(self.circuit.graph)
+        self.dfs_dead_ends = d.find_dead_ends(self.circuit.finish_vertex_id)
+
+        # Build pickup items from active nitro/fuel stations on this circuit
+        items: List[KnapsackItem] = []
+        idx = 1
+        for v in self.circuit.graph.vertices.values():
+            if v.type == VertexType.NITRO_PICKUP:
+                items.append(KnapsackItem(id=idx, name=f"Nitro V{v.id}", cost=4 + (idx % 3), benefit=18 + (idx % 4) * 3))
+                idx += 1
+            elif v.type == VertexType.FUEL_STATION:
+                items.append(KnapsackItem(id=idx, name=f"Fuel V{v.id}", cost=5, benefit=16))
+                idx += 1
+        if not items:
+            items = [KnapsackItem(1, "Nitro 1", 6, 30), KnapsackItem(2, "Nitro 2", 5, 24), KnapsackItem(3, "Fuel 1", 5, 24)]
+        budget = 10
+        self.dp_res = KnapsackDP().solve(items, budget=budget)
+        self.greedy_res = GreedyPlanner().solve(items, budget=budget)
 
     def _set_preset(self, preset: RoutingPreset) -> None:
         self.preset = preset
@@ -69,10 +111,10 @@ class TrackExplorerScreen:
             self._run_astar()
 
     def _update_preset_buttons(self) -> None:
-        self.buttons[5].is_active = (self.preset == RoutingPreset.BALANCED)
-        self.buttons[6].is_active = (self.preset == RoutingPreset.SPEED)
-        self.buttons[7].is_active = (self.preset == RoutingPreset.ECONOMY)
-        self.buttons[8].is_active = (self.preset == RoutingPreset.SAFETY)
+        self.buttons[6].is_active = (self.preset == RoutingPreset.BALANCED)
+        self.buttons[7].is_active = (self.preset == RoutingPreset.SPEED)
+        self.buttons[8].is_active = (self.preset == RoutingPreset.ECONOMY)
+        self.buttons[9].is_active = (self.preset == RoutingPreset.SAFETY)
 
     def _run_dijkstra(self) -> None:
         self.active_algo = "Dijkstra"
@@ -173,3 +215,20 @@ class TrackExplorerScreen:
 
         # Preset Selector Header
         surface.blit(font_hdr.render("COST PRESETS:", True, TEXT_ACCENT), (32, 455))
+
+        # Resource Recommendation Panel (Act 3: DP vs Greedy + Act 1 Dead Ends)
+        res_panel = pygame.Rect(20, 560, 250, 145)
+        pygame.draw.rect(surface, PANEL_BG, res_panel, border_radius=8)
+        pygame.draw.rect(surface, PANEL_BORDER, res_panel, width=1, border_radius=8)
+        surface.blit(font_hdr.render("RESOURCE PLAN (DP)", True, TEXT_ACCENT), (32, 570))
+        if self.dp_res and self.greedy_res:
+            dp_b = self.dp_res["total_benefit"]
+            gr_b = self.greedy_res["total_benefit"]
+            picked = ", ".join(it.name for it in self.dp_res["selected_items"][:2]) or "None"
+            surface.blit(font_sm.render(f"0/1 Knapsack DP: +{dp_b} val", True, (50, 220, 120)), (32, 594))
+            surface.blit(font_sm.render(f"Greedy Heuristic: +{gr_b} val", True, (255, 200, 60)), (32, 614))
+            surface.blit(font_sm.render(f"Pick: {picked}", True, TEXT_WHITE), (32, 634))
+        de_cnt = len(self.dfs_dead_ends)
+        surface.blit(font_sm.render(f"DFS Dead-Ends Found: {de_cnt}", True, TEXT_MUTED), (32, 658))
+        cp_cnt = len(self.circuit.checkpoint_ids)
+        surface.blit(font_sm.render(f"Mandatory Checkpoints: {cp_cnt}", True, TEXT_MUTED), (32, 678))

@@ -144,8 +144,8 @@ class Graph:
         return [v for v in self.vertices.values() if v.type == VertexType.NITRO_PICKUP]
 
     def edge_between(self, u: int, v: int) -> Optional[Edge]:
-        """Finds direct edge from u to v if one exists."""
+        """Finds direct edge from u to v if one exists (oriented u -> v)."""
         for e in self.get_outgoing_edges(u, traversable_only=False):
             if e.to_vertex == v:
-                return self.edges[e.id]
+                return e
         return None

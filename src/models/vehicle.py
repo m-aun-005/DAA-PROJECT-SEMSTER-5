@@ -12,6 +12,7 @@ class VehicleState(str, Enum):
     IDLE = "Idle"
     RACING = "Racing"
     REFUELLING = "Refuelling"
+    WAITING = "Waiting"
     NITRO_ACTIVE = "NitroActive"
     FINISHED = "Finished"
     DNF = "DidNotFinish"
@@ -70,6 +71,8 @@ class Vehicle:
     nitroCharges: int = 1
     nitroTimer: float = 0.0
     refuelTimer: float = 0.0
+    waitTimer: float = 0.0
+    totalWaitTime: float = 0.0
 
     # Race Progress
     lap: int = 1
@@ -86,10 +89,9 @@ class Vehicle:
 
     @property
     def current_speed(self) -> float:
-        """Computes current speed applying nitro (1.5x) or refuelling (0.0)."""
-        if self.state in (VehicleState.DNF, VehicleState.FINISHED, VehicleState.IDLE):
-            return 0.0
-        if self.state == VehicleState.REFUELLING:
+        """Computes current speed applying nitro (1.5x) or refuelling/waiting (0.0)."""
+        if self.state in (VehicleState.DNF, VehicleState.FINISHED, VehicleState.IDLE,
+                          VehicleState.REFUELLING, VehicleState.WAITING):
             return 0.0
         speed = self.base_speed
         if self.nitroTimer > 0:
@@ -120,6 +122,20 @@ class Vehicle:
             self.refuelTimer -= dt
             if self.refuelTimer <= 0:
                 self.state = VehicleState.RACING
+                # Don't return True here — let the engine assign a new target edge normally
+            return False
+
+        # Handle waiting for blocked road recovery (Section 5.4)
+        if self.state == VehicleState.WAITING:
+            self.waitTimer -= dt
+            self.totalWaitTime += dt
+            if self.totalWaitTime > 30.0:
+                self.state = VehicleState.DNF
+                self.dnf = True
+                return False
+            if self.waitTimer <= 0:
+                self.state = VehicleState.RACING
+                # Don't return True — engine will re-pick target on the next tick naturally
             return False
 
         # Handle nitro timer

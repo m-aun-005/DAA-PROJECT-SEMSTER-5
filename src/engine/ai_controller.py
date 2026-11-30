@@ -45,8 +45,8 @@ class AIController:
         """Called when vehicle reaches currentVertex and needs to choose next targetVertex."""
         u = self.vehicle.currentVertex
 
-        # Check refuelling priority: below 25% fuel (fuel < 25.0)
-        if self.vehicle.fuel < 25.0:
+        # Check refuelling priority: below 60% fuel (Section 4.3: fuel station refuels up to 40 units, stop time applies)
+        if self.vehicle.fuel < 60.0:
             fuel_res = self.planner.find_nearest_reachable_fuel_station(u)
             if fuel_res is not None:
                 st_id, st_path, _ = fuel_res
@@ -96,14 +96,8 @@ class AIController:
         return None
 
     def _decide_opponent_2(self, u: int) -> Optional[int]:
-        """Opponent 2: Aggressively uses shortcuts whenever open and legal."""
-        # Check if an open shortcut originates at current vertex
-        out_edges = self.graph.get_outgoing_edges(u, traversable_only=True)
-        for e in out_edges:
-            if e.isShortcut:
-                return e.to_vertex
-
-        # Otherwise follow remaining checkpoint route with Speed preset
+        """Opponent 2: Aggressively uses shortcuts whenever open and legal toward next checkpoint."""
+        # Plan remaining checkpoint route with Speed preset (naturally prefers fast shortcuts)
         remaining_cps = self._get_remaining_checkpoints()
         res = self.planner.plan_checkpoint_route(
             current_vid=u,
